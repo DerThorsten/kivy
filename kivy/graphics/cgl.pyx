@@ -91,7 +91,11 @@ cpdef cgl_get_backend_name(allowed=[], ignored=[]):
     elif name:
         return name
 
-    for name in ('angle', 'sdl3', 'gl', 'mock'):
+    names = ('angle', 'sdl3', 'gl', 'mock')
+    if platform == 'emscripten':
+        # the browser: the GL functions of the runtime, linked directly
+        names = ('gl', 'mock')
+    for name in names:
         if allowed and name not in allowed:
             continue
         if name in ignored:

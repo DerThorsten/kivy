@@ -492,7 +492,8 @@ except ImportError:
     print('User distribution detected, avoid portable command.')
 
 # Detect which opengl version headers to use
-if platform in ('android', 'darwin', 'ios', 'rpi', 'mali', 'vc'):
+if platform in ('android', 'darwin', 'ios', 'rpi', 'mali', 'vc',
+                'emscripten'):
     c_options['use_opengl_es2'] = True
 elif c_options['use_opengl_es2'] is None:
     c_options['use_opengl_es2'] = \
@@ -1151,6 +1152,9 @@ def determine_gl_flags():
         flags['libraries'] = ['GLESv2']
         c_options['use_x11'] = True
         c_options['use_egl'] = True
+    elif platform == 'emscripten':
+        # GL is part of the runtime (the main module)
+        pass
     else:
         flags['libraries'] = ['GL']
     return flags, base_flags
@@ -1193,6 +1197,10 @@ def determine_sdl3():
     # no pkgconfig info, or we want to use a specific sdl3 path, so perform
     # manual configuration
     flags['libraries'] = ['SDL3', 'SDL3_ttf', 'SDL3_image', 'SDL3_mixer']
+    if platform == 'emscripten':
+        # SDL3 itself is part of the runtime (the main module); the static
+        # SDL3_ttf / SDL3_image / SDL3_mixer and what they need: LDFLAGS
+        flags['libraries'] = []
 
     sdl3_paths = kivy_sdl3_path.split(os.pathsep) if kivy_sdl3_path else []
 

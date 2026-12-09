@@ -577,10 +577,39 @@ def runTouchApp(widget=None, embedded=False):
     if embedded:
         return
 
+    if platform == 'emscripten':
+        _run_in_browser()
+        return
+
     try:
         EventLoop.mainloop()
     finally:
         stopTouchApp()
+
+
+def _run_in_browser(on_exit=None):
+    # In the browser a blocking loop is impossible: the browser calls us once
+    # per frame (pyjs is the python runtime of emscripten-forge) and this
+    # function returns at once. `on_exit` is called when the app leaves.
+    import pyjs
+
+    def frame(dt):
+        try:
+            EventLoop.idle()
+            if EventLoop.window:
+                EventLoop.window.mainloop()
+        except BaseException as inst:
+            if ExceptionManager.handle_exception(inst) == \
+                    ExceptionManager.RAISE:
+                Logger.exception('Base: Unhandled exception, leaving')
+                EventLoop.quit = True
+        if EventLoop.quit or EventLoop.status != 'started':
+            pyjs.cancel_main_loop()
+            stopTouchApp()
+            if on_exit:
+                on_exit()
+
+    pyjs.set_main_loop_callback(frame, 0)
 
 
 async def async_runTouchApp(widget=None, embedded=False, async_lib=None):

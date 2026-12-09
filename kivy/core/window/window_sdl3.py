@@ -243,7 +243,9 @@ class WindowSDL(WindowBase):
         elif action == 'app_lowmemory':
             self.dispatch('on_memorywarning')
 
-        elif action == 'app_willenterbackground':
+        elif action == 'app_willenterbackground' and platform != 'emscripten':
+            # (not in the browser: a hidden tab gets no frames anyway, and the
+            # pause loop below would block)
             from kivy.base import stopTouchApp
             app = App.get_running_app()
             if not app:

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: #000; color: #ddd; font-family: system-ui, sans-serif; overflow: hidden; }
+    /* the stage: the canvas (the Kivy window is as large as the stage), over
+       it the loading bar and errors */
+    #stage { position: absolute; inset: 0; }
+    canvas { display: block; outline: none; touch-action: none; }
+    #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+               justify-content: center; gap: 14px; background: #000; }
+    #loading .bar { width: min(360px, 80%); height: 10px; border: 1px solid #555; border-radius: 5px; overflow: hidden; }
+    #loading-bar { width: 0; height: 100%; background: #6cf; transition: width 0.15s; }
+    #status { position: absolute; left: 0; right: 0; bottom: 0; max-height: 60%; overflow: auto; padding: 8px 10px;
+              color: #f66; background: rgba(0, 0, 0, 0.85); white-space: pre-wrap; font-family: monospace; }
+    #status:empty, [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="loading">
+      <div>__TITLE__</div>
+      <div class="bar"><div id="loading-bar"></div></div>
+      <div id="loading-step">loading…</div>
+    </div>
+    <div id="status"></div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

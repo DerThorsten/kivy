@@ -1085,6 +1085,12 @@ Context.html#getFilesDir()>`_ is returned.
         '''Launches the app in standalone mode.
         '''
         self._run_prepare()
+        if platform == 'emscripten':
+            # in the browser run() returns at once, see _run_in_browser
+            from kivy.base import _runTouchApp_prepare, _run_in_browser
+            _runTouchApp_prepare()
+            _run_in_browser(self._stop)
+            return
         runTouchApp()
         self._stop()
 

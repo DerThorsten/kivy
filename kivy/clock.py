@@ -503,8 +503,8 @@ try:
                 obj, ctypes.byref(delay), 0,
                 ctypes.c_void_p(), ctypes.c_void_p(), False)
             _kernel32.WaitForSingleObject(obj, 0xffffffff)
-    elif platform in {'android', 'ios'}:
-        # on mobile platforms, just use time.sleep
+    elif platform in {'android', 'ios', 'emscripten'}:
+        # on mobile platforms and in the browser, just use time.sleep
         def _usleep(microseconds, obj=None):
             time.sleep(microseconds / 1000000.)
     else:
@@ -681,7 +681,8 @@ class ClockBaseBehavior(object):
         '''(internal) waits here until the next frame.
         '''
         fps = self._max_fps
-        if fps > 0:
+        # in the browser the frames come from the browser: never sleep
+        if fps > 0 and platform != 'emscripten':
             usleep = self.usleep
             deadline = self._next_frame_deadline(fps)
             sleeptime = deadline - self.time()

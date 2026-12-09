@@ -221,7 +221,10 @@ cdef class _WindowSDL3Storage:
         SDL_GL_SetAttribute(SDL_GL_RETAINED_BACKING, 0)
         SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1)
 
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2)
+        # the browser: GLES 3 = WebGL2 (GLES 2 would be WebGL1, which lacks
+        # e.g. GL_UNPACK_ROW_LENGTH)
+        SDL_GL_SetAttribute(
+            SDL_GL_CONTEXT_MAJOR_VERSION, 3 if platform == 'emscripten' else 2)
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0)
 
         if self.gl_backend_name == "angle_sdl3":

@@ -592,6 +592,9 @@ class LabelBase(object):
             fdirs = ['/System/Library/Fonts']
         elif platform == 'android':
             fdirs = ['/system/fonts']
+        elif platform == 'emscripten':
+            # the browser: only the fonts shipped with kivy / the app
+            fdirs = []
         else:
             raise Exception("Unknown platform: {}".format(platform))
 

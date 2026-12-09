@@ -1,0 +1,41 @@
+# Kivy in the browser (emscripten-forge + pyjs):
+#
+#   pixi run emscripten wasm32     # the browser package: emscripten_forge/output
+#   pixi run pages                 # a page with an example app: build/pages
+#   pixi run serve                 # serve it on http://localhost:8000
+[workspace]
+name = "kivy"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[dependencies]
+python = "3.14.*"
+rattler-build = "*"
+curl = "*"
+
+[tasks.emscripten]
+description = "Build the browser package: emscripten [wasm32|wasm64] [rattler-build args]"
+cmd = "bash scripts/build_emscripten_forge_pkg.sh"
+
+# pyjs: the npm package dir of a local pyjs build (default: pyjs from npm)
+[tasks.pages]
+description = "A page with an app: pages [app dir] [pyjs dir]"
+args = [{ arg = "app", default = "examples/web/hello" }, { arg = "pyjs", default = "" }]
+cmd = "python kivy/tools/web/deploy.py {{ app }} --out build/pages --kivy emscripten_forge/output --cache build/cache {% if pyjs %}--pyjs {{ pyjs }}{% endif %}"
+
+[feature.web-test.dependencies]
+playwright-python = "*"
+
+[feature.web-test.activation.env]
+PLAYWRIGHT_BROWSERS_PATH = "$PIXI_PROJECT_ROOT/.pixi/ms-playwright"
+
+[feature.web-test.tasks.web-test]
+description = "Open build/pages in headless chromium, fail on errors"
+cmd = "playwright install chromium && python scripts/test_page.py build/pages --screenshot build/page.png"
+
+[environments]
+web-test = ["web-test"]
+
+[tasks.serve]
+description = "Serve build/pages on http://localhost:8000"
+cmd = "python -m http.server -d build/pages 8000"
