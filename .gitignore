@@ -98,6 +98,7 @@ wheelhouse/
 
 # browser build (pixi run emscripten)
 /.pixi
+/pixi.lock
 /emscripten_forge/ISSUES.md
 /emscripten_forge/output
 /emscripten_forge/variant-6x.yaml
