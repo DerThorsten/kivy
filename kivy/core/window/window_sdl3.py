@@ -428,7 +428,10 @@ class WindowSDL(WindowBase):
         self._win.set_window_title(title)
 
     def set_icon(self, filename):
-        self._win.set_window_icon(str(filename))
+        # in the browser the icon belongs to the page (SDL would replace its
+        # favicon, and that code of SDL 3.4 fails on wasm64)
+        if platform != 'emscripten':
+            self._win.set_window_icon(str(filename))
 
     def screenshot(self, *largs, **kwargs):
         filename = super(WindowSDL, self).screenshot(*largs, **kwargs)
