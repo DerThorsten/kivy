@@ -100,6 +100,4 @@ wheelhouse/
 /.pixi
 /emscripten_forge/ISSUES.md
 /emscripten_forge/output
-/emscripten_forge/recipe_src
-/emscripten_forge/recipe/recipe.yaml
 /emscripten_forge/variant-6x.yaml

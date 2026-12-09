@@ -1,10 +1,12 @@
+# The browser package of this checkout: scripts/build_emscripten_forge_pkg.sh
 context:
-  # filled in by scripts/build_emscripten_forge_pkg.sh from kivy/_version.py
-  version: VERSION_PLACEHOLDER_TO_BE_REPLACED
+  # from kivy/_version.py, set by the script
+  version: ${{ env.get("KIVY_VERSION") }}
   name: kivy
 
 source:
-  path: PATH_PLACEHOLDER_TO_BE_REPLACED
+  # the checkout (without what .gitignore lists: nothing of a native build)
+  path: ../..
 
 build:
   # local builds: a build number above a published one
@@ -42,6 +44,7 @@ outputs:
     - packaging
     - cython <=3.2.0
     host:
+    - python
     - python-dev
     # linked into the extensions that use them; SDL3 itself is part of the
     # pyjs runtime (emscripten's sdl3 port)

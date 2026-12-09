@@ -15,24 +15,9 @@ EMSCRIPTEN_FORGE_DIR=$REPO_ROOT/emscripten_forge
 RECIPE_DIR="$EMSCRIPTEN_FORGE_DIR/recipe"
 OUTPUT_DIR="$EMSCRIPTEN_FORGE_DIR/output"
 
-# only the relevant parts of the repo are the source of the package
-RECIPE_SRC_DIR="$EMSCRIPTEN_FORGE_DIR/recipe_src"
-rm -rf "$RECIPE_SRC_DIR"
-mkdir -p "$RECIPE_SRC_DIR"
-cp -r "$REPO_ROOT/kivy" "$RECIPE_SRC_DIR/kivy"
-cp "$REPO_ROOT/setup.py" "$REPO_ROOT/pyproject.toml" "$REPO_ROOT/MANIFEST.in" \
-   "$REPO_ROOT/README.md" "$REPO_ROOT/LICENSE" "$REPO_ROOT/AUTHORS" "$RECIPE_SRC_DIR/"
-# nothing of a native in-place build in the package
-find "$RECIPE_SRC_DIR" \( -name "*.so" -o -name "__pycache__" \) -prune -exec rm -rf {} +
-rm -f "$RECIPE_SRC_DIR/kivy/setupconfig.py" "$RECIPE_SRC_DIR/kivy/include/config.h" \
-      "$RECIPE_SRC_DIR/kivy/include/config.pxi"
-
-VERSION=$(cd "$REPO_ROOT" && python3 -c "exec(open('kivy/_version.py').read()); print(__version__)")
-echo "kivy version: $VERSION"
-
-sed -e "s|PATH_PLACEHOLDER_TO_BE_REPLACED|$RECIPE_SRC_DIR|g" \
-    -e "s|VERSION_PLACEHOLDER_TO_BE_REPLACED|$VERSION|g" \
-    "$RECIPE_DIR/recipe.yaml.template" > "$RECIPE_DIR/recipe.yaml"
+# the recipe's source is the checkout (path: ../..), its version this one
+export KIVY_VERSION=$(cd "$REPO_ROOT" && python3 -c "exec(open('kivy/_version.py').read()); print(__version__)")
+echo "kivy version: $KIVY_VERSION"
 
 # pinnings from the emscripten-6x branch of the recipes repo
 VARIANT_FILE="$EMSCRIPTEN_FORGE_DIR/variant-6x.yaml"
