@@ -629,6 +629,14 @@ async def async_runTouchApp(widget=None, embedded=False, async_lib=None):
     if embedded:
         return
 
+    if platform == 'emscripten':
+        # the frames are driven by the browser, not by the async loop
+        import asyncio
+        done = asyncio.get_running_loop().create_future()
+        _run_in_browser(lambda: done.set_result(None))
+        await done
+        return
+
     try:
         await EventLoop.async_mainloop()
     finally:

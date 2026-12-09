@@ -210,6 +210,10 @@ def build(code, out, kivy=None, pyjs=None, cache=None, arch="wasm32", **given):
     index = (PAGE / "index.html").read_text()
     (out / "index.html").write_text(index.replace("__TITLE__", options["title"]))
     shutil.copyfile(PAGE / "main.js", out / "main.js")
+    # Kivy's font and logo, for the loading screen
+    data = PAGE.parents[1] / "data"
+    shutil.copyfile(data / "fonts/Roboto-Regular.ttf", out / "roboto.ttf")
+    shutil.copyfile(data / "logo/kivy-icon-128.png", out / "logo.png")
     pyjs_url = copy_pyjs(out, cache, arch, pyjs)
 
     urls, needed = [], list(options["packages"])

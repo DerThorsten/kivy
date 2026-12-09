@@ -5,19 +5,33 @@ const $ = (id) => document.getElementById(id);
 
 // python: the app dir is unpacked at /app (working dir, on sys.path). The app's
 // main file returns once the app runs (App.run() does not block in the browser).
+// A main file with a top level "async def main()" has an async entry point:
+// it is run as "__async_main__" (so its "if __name__ == '__main__':
+// asyncio.run(main())" of the desktop is skipped) and main() is scheduled on
+// the event loop of pyjs, which is always running.
 // _kivy_resize: the Kivy window as large as the stage.
 const SETUP = `
-import os, runpy, sys
+import ast, asyncio, os, runpy, sys, traceback
 os.environ.update(KIVY_NO_ARGS="1", KIVY_NO_FILELOG="1")
 import pyjs
 sys.path.insert(0, "/app")
 os.chdir("/app")
 pyjs.set_canvas(pyjs.js.document.getElementById("canvas"))
 
+def _kivy_done(task):
+    if not task.cancelled() and task.exception():
+        traceback.print_exception(task.exception())
+
 def _kivy_run(entry, width, height):
     os.environ.update(KCFG_GRAPHICS_WIDTH=str(width), KCFG_GRAPHICS_HEIGHT=str(height))
     sys.argv = [entry]
-    runpy.run_path(entry, run_name="__main__")
+    with open(entry, encoding="utf-8") as f:
+        body = ast.parse(f.read()).body
+    if any(isinstance(n, ast.AsyncFunctionDef) and n.name == "main" for n in body):
+        main = runpy.run_path(entry, run_name="__async_main__")["main"]
+        asyncio.ensure_future(main()).add_done_callback(_kivy_done)
+    else:
+        runpy.run_path(entry, run_name="__main__")
 
 def _kivy_resize(width, height):
     from kivy.base import EventLoop
