@@ -12,6 +12,7 @@ platforms = ["osx-arm64", "linux-64"]
 python = "3.14.*"
 rattler-build = "*"
 curl = "*"
+py-rattler = "*"  # the deploy tool solves the page's packages with it
 
 [tasks.emscripten]
 description = "Build the browser package: emscripten [wasm32|wasm64] [rattler-build args]"

@@ -6,23 +6,26 @@
 The whole app directory is shipped (kv files, images, ...) and is the working
 directory in the browser. The page needs no server-side setup: python is pyjs
 (from npm, copied into the page), Kivy and the other packages are conda
-packages of emscripten-forge. Options: flags, or the keys of a deploy.json in
-the app directory (flags win).
+packages of emscripten-forge. Which ones is solved here, like for any conda
+environment, and pinned in the page. Options: flags, or the keys of a
+deploy.json in the app directory (flags win).
 
-Only the standard library is used: this file also runs without Kivy built,
-as `python kivy/tools/web/deploy.py ...`.
+Needs py-rattler (the solver), not Kivy: this file also runs without Kivy
+built, as `python kivy/tools/web/deploy.py ...`.
 """
 
 import argparse
+import asyncio
 import contextlib
 import gzip
 import hashlib
 import json
-import re
 import shutil
 import tarfile
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 # pyjs and the python its packages must be built for: update together
 # (7: SDL3 in the runtime)
@@ -38,7 +41,7 @@ PAGE = Path(__file__).resolve().parent
 OPTIONS = {
     "title": "Kivy",  # the page title
     "main": "main.py",  # the file that is started
-    "packages": [],  # more packages (pinned with their dependencies)
+    "packages": [],  # more packages (conda match specs: "numpy", "numpy <3")
 }
 # in the pyjs runtime already
 PROVIDED = {"python", "python_abi", "pyjs", "emscripten-abi"}
@@ -77,80 +80,22 @@ def content_hash(data):
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def _version_key(info):
-    version = tuple(
-        int(x) if x.isdigit() else 0
-        for x in re.split(r"[.\-_]", info["version"]))
-    return version, info.get("build_number", 0)
-
-
-def newest(builds, noarch=False):
-    """the newest of the builds (index entries) of a package, None without
-    one; compiled python packages: only those for PYTHON_VERSION"""
-    python_build = f"py{PYTHON_VERSION.replace('.', '')}"
-    if not noarch and any("py3" in i["build"] for i in builds):
-        builds = [i for i in builds if python_build in i["build"]]
-    return max(builds, key=_version_key, default=None)
-
-
-class Channel:
-    """Where packages come from: emscripten-forge (built for `arch`, then its
-    noarch ones), then conda-forge's noarch ones (pure python)."""
-
-    def __init__(self, arch):
-        self.sources = [
-            f"{FORGE}/emscripten-{arch}/repodata.json",
-            f"{FORGE}/noarch/repodata.json",
-            f"{CONDA_FORGE}/noarch/current_repodata.json",
-        ]
-        self.indexes = {}  # source: {file name: its entry, with its url}
-
-    def index(self, source):
-        if source not in self.indexes:
-            data = json.loads(_download(source))
-            base = source.rsplit("/", 1)[0]
-            self.indexes[source] = {
-                name: {**info, "url": f"{base}/{name}"}
-                for part in ("packages", "packages.conda")
-                for name, info in data.get(part, {}).items()
-            }
-        return self.indexes[source]
-
-    def find(self, name):
-        """the newest build of `name` in the first source that has one"""
-        for source in self.sources:
-            builds = [
-                i for i in self.index(source).values() if i["name"] == name]
-            found = newest(builds, noarch="/noarch/" in source)
-            if found is not None:
-                return found
-        return None
-
-
-def _depends(package):
-    """the run dependencies (names) of a local .tar.bz2 conda package"""
-    with tarfile.open(package, "r:bz2") as tar:
-        index = json.load(tar.extractfile("info/index.json"))
-    return [spec.split()[0] for spec in index.get("depends", [])]
-
-
-def dependencies(names, channel):
-    """the index entries of `names` and their dependencies (the newest
-    builds; no solver: fine for the few dependencies of Kivy)"""
-    found, todo, seen = [], list(names), set(PROVIDED)
-    while todo:
-        name = todo.pop()
-        if name in seen or name.startswith("__"):  # (virtual packages)
-            continue
-        seen.add(name)
-        info = channel.find(name)
-        if info is None:
-            raise SystemExit(
-                f"no package {name} for the browser (emscripten-forge, "
-                "conda-forge noarch)")
-        found.append(info)
-        todo.extend(spec.split()[0] for spec in info.get("depends", []))
-    return sorted(found, key=lambda info: info["url"])
+def solve(specs, channels, arch):
+    """the urls of the packages for `specs` (conda match specs) with their
+    dependencies: a real solve for the browser platform, the channels in
+    order of priority (strict)"""
+    try:
+        import rattler
+    except ImportError:
+        raise SystemExit("the deploy tool needs py-rattler "
+                         "(pip install py-rattler)") from None
+    try:
+        records = asyncio.run(rattler.solve(
+            channels, specs, platforms=[f"emscripten-{arch}", "noarch"]))
+    except Exception as error:
+        raise SystemExit(f"no solution for {specs}:\n{error}") from None
+    return sorted(
+        r.url for r in records if r.name.normalized not in PROVIDED)
 
 
 def _normalized(info):
@@ -216,27 +161,21 @@ def build(code, out, kivy=None, pyjs=None, cache=None, arch="wasm32", **given):
     shutil.copyfile(data / "logo/kivy-icon-128.png", out / "logo.png")
     pyjs_url = copy_pyjs(out, cache, arch, pyjs)
 
-    urls, needed = [], list(options["packages"])
+    # the packages: solved here and pinned (no solver in the browser), for the
+    # python and the pyjs of the runtime. emscripten-forge's are loaded from
+    # there, the others (conda-forge, a local Kivy) are copied into the page
+    specs = ["kivy", f"python {PYTHON_VERSION}.*", f"pyjs =={PYJS_VERSION}"]
+    channels = [FORGE, CONDA_FORGE]
     if kivy is not None:
-        # a package file, or the newest one of a rattler-build output dir
-        package = Path(kivy)
-        if not package.is_file():
-            builds = list(package.rglob("kivy-*.tar.bz2"))
-            if not builds:
-                raise SystemExit(f"no kivy package (.tar.bz2) in {package}")
-            package = max(builds, key=lambda p: p.stat().st_mtime)
-        urls.append(_package(out, package))
-        needed += _depends(package)
-    else:
-        needed.append("kivy")  # the newest one of emscripten-forge
-
-    # the packages, pinned (no solver in the browser). emscripten-forge's are
-    # loaded from there, conda-forge's are copied into the page
-    for info in dependencies(needed, Channel(arch)):
-        if info["url"].startswith(FORGE):
-            urls.append(info["url"])
+        channels.insert(0, Path(kivy).resolve().as_uri())
+    urls = []
+    for url in solve(specs + list(options["packages"]), channels, arch):
+        if url.startswith(FORGE):
+            urls.append(url)
+        elif url.startswith("file:"):
+            urls.append(_package(out, url2pathname(urlparse(url).path)))
         else:
-            urls.append(_package(out, _cached(info["url"], cache)))
+            urls.append(_package(out, _cached(url, cache)))
 
     # the app: an archive named by its content (browsers cache it by url)
     with contextlib.ExitStack() as stack:
@@ -262,9 +201,9 @@ def main():
     parser.add_argument("--out", type=Path, required=True,
                         help="the page directory (recreated)")
     parser.add_argument("--kivy", type=Path,
-                        help="a local Kivy: a package (.tar.bz2) or a "
-                        "rattler-build output dir (default: the newest "
-                        "from emscripten-forge)")
+                        help="a local Kivy: a rattler-build output dir, "
+                        "used as the first channel (default: Kivy from "
+                        "emscripten-forge)")
     parser.add_argument("--pyjs", type=Path,
                         help="the npm package dir of a local pyjs build "
                         "(default: pyjs from npm)")
