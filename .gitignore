@@ -95,10 +95,3 @@ kivy/core/system_tray/_system_tray_sdl3.c
 kivy/core/image/_img_sdl3.cpp
 wheelhouse/
 /.vscode
-
-# browser build (pixi run emscripten)
-/.pixi
-/pixi.lock
-/emscripten_forge/ISSUES.md
-/emscripten_forge/output
-/emscripten_forge/variant-6x.yaml
