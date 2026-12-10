@@ -433,6 +433,13 @@ class WindowSDL(WindowBase):
         self._win.set_window_title(title)
 
     def set_icon(self, filename):
+        # in the browser the window icon is the page's favicon: the page may
+        # keep its own (see the graphics config `page_icon`). On wasm64
+        # SDL 3.4's favicon code fails (it mixes BigInt and Number in JS).
+        if platform == 'emscripten' and (
+                not Config.getboolean('graphics', 'page_icon')
+                or sys.maxsize > 2 ** 32):
+            return
         self._win.set_window_icon(str(filename))
 
     def screenshot(self, *largs, **kwargs):

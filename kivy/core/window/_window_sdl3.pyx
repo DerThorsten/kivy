@@ -263,7 +263,8 @@ cdef class _WindowSDL3Storage:
 
         if resizable:
             self.win_flags |= SDL_WINDOW_RESIZABLE
-            if platform == "emscripten":
+            if platform == "emscripten" and \
+                    Config.getboolean('graphics', 'fill_document'):
                 self.win_flags |= SDL_WINDOW_FILL_DOCUMENT
 
         if not USE_IOS:

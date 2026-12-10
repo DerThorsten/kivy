@@ -295,6 +295,13 @@ Available configuration tokens
         Specifies the minimum number of bits for the alpha channel of the color buffer.
         Set this to 0, so SDL3 works without X11.
         Only applicable for the SDL3 window provider.
+    `fill_document`: int, 0 or 1, defaults to 1
+        Only in the browser (emscripten): if 1 the canvas fills the whole
+        page (SDL moves it into the body and hides the other elements of the
+        page). Set it to 0 to keep the canvas where the page put it.
+    `page_icon`: int, 0 or 1, defaults to 1
+        Only in the browser (emscripten): if 1 the window icon becomes the
+        favicon of the page. Set it to 0 to keep the page's own icon.
 
 :input:
 
@@ -387,6 +394,7 @@ Available configuration tokens
 .. versionadded:: 3.0.0
     `alpha_size` have been added to the `graphics` section.
     The `svg` section has been added with the ``default_size`` option.
+    `fill_document` and `page_icon` have been added to the `graphics` section.
 
 .. versionadded:: 2.2.0
     `always_on_top` have been added to the `graphics` section.
@@ -451,7 +459,7 @@ from kivy.utils import pi_version, platform, path_to_str
 _is_rpi = exists('/opt/vc/include/bcm_host.h')
 
 # Version number of current configuration format
-KIVY_CONFIG_VERSION = 29
+KIVY_CONFIG_VERSION = 30
 
 Config = None
 '''The default Kivy configuration object. This is a :class:`ConfigParser`
@@ -1002,6 +1010,10 @@ if not environ.get('KIVY_DOC_INCLUDE'):
                 "graphics", "alpha_size", "8" if pi_version is None else "0"
             )
             Config.setdefault('svg', 'default_size', '512')
+
+        elif version == 29:
+            Config.setdefault('graphics', 'fill_document', '1')
+            Config.setdefault('graphics', 'page_icon', '1')
 
         # WARNING: When adding a new version migration here,
         # don't forget to increment KIVY_CONFIG_VERSION !

@@ -683,7 +683,10 @@ if c_options['use_sdl3'] or can_autodetect_sdl3:
 
         sdl3_source = 'android-prebuilt'
 
-    if platform == 'emscripten':
+    # Pyodide: SDL3 from tools/build_emscripten_dependencies.sh. With
+    # KIVY_SDL3_PATH (emscripten-forge / pyjs, where SDL3 is part of the
+    # runtime) determine_sdl3 configures it from that path instead.
+    if platform == 'emscripten' and not environ.get('KIVY_SDL3_PATH'):
         wasm_include = join(wasm_dist, 'include')
         sdl3_flags = {
             'include_dirs': [wasm_include] + [
@@ -1203,7 +1206,7 @@ def determine_sdl3():
     if sdl3_source == "macos-frameworks":
         return sdl3_flags
 
-    if platform in ("ios", "emscripten"):
+    if platform == "ios" or sdl3_source == "emscripten":
         return sdl3_flags
 
     default_sdl3_path = None
@@ -1229,8 +1232,13 @@ def determine_sdl3():
     # no pkgconfig info, or we want to use a specific sdl3 path, so perform
     # manual configuration
     flags['libraries'] = ['SDL3', 'SDL3_ttf', 'SDL3_image', 'SDL3_mixer']
+    if platform == 'emscripten':
+        # emscripten-forge: SDL3 itself is part of the pyjs runtime (the main
+        # module); the static SDL3_ttf / SDL3_image / SDL3_mixer and what
+        # they need come in via LDFLAGS
+        flags['libraries'] = []
 
-    sdl3_paths = kivy_sdl3_path.split(os.pathsep) if kivy_sdl3_path else []
+    sdl3_paths =kivy_sdl3_path.split(os.pathsep) if kivy_sdl3_path else []
 
     if not sdl3_paths:
         # Try to find sdl3 in default locations if we don't have a custom path

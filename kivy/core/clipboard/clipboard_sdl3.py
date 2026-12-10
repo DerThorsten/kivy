@@ -7,7 +7,8 @@ __all__ = ('ClipboardSDL3', )
 from kivy.utils import platform
 from kivy.core.clipboard import ClipboardBase
 
-if platform not in ('win', 'linux', 'macosx', 'android', 'ios'):
+if platform not in (
+        'win', 'linux', 'macosx', 'android', 'ios', 'emscripten'):
     raise SystemError('unsupported platform for sdl3 clipboard')
 
 try:
