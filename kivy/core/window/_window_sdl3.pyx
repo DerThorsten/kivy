@@ -68,7 +68,9 @@ cdef class _WindowSDL3Storage:
         cdef str name = None
         if not self.event_filter:
             return 1
-        if is_desktop and event.type == SDL_EVENT_WINDOW_RESIZED:
+        # no blocking resize loop in a browser, let poll() handle it
+        if (is_desktop and platform != "emscripten"
+                and event.type == SDL_EVENT_WINDOW_RESIZED):
             action = ('windowresized',
                         event.window.data1, event.window.data2)
             return self.event_filter(*action)
@@ -1127,6 +1129,10 @@ cdef class _WindowSDL3Storage:
 
     def get_relative_mouse_pos(self):
         cdef float x, y
+        if platform == "emscripten":
+            # no global mouse state in a browser
+            SDL_GetMouseState(&x, &y)
+            return x, y
         SDL_GetGlobalMouseState(&x, &y)
         wx, wy = self.get_window_pos()
         return x - wx, y - wy

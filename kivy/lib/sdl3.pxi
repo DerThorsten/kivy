@@ -565,7 +565,7 @@ cdef extern from "SDL.h":
     cdef bint SDL_SetHint(char *name, char *value)
     cdef bint SDL_SetHintWithPriority(char *name, char *value, SDL_HintPriority priority)
     cdef bint SDL_GetHintBoolean(const char *name, bint default_value)
-    cdef Uint32 SDL_GetMouseState(int* x,int* y)
+    cdef SDL_MouseButtonFlags SDL_GetMouseState(float *x, float *y)
     cdef SDL_MouseButtonFlags SDL_GetGlobalMouseState(float *x, float *y)
     cdef SDL_GLContext SDL_GL_CreateContext(SDL_Window* window)
     cdef int SDL_GetNumVideoDisplays()
