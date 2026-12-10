@@ -230,6 +230,11 @@ _textinput_list = []
 
 # cache the result
 _is_osx = sys.platform == 'darwin'
+if sys.platform == 'emscripten':
+    # in the browser on a Mac or an iPad Cmd works too, as in the browser
+    # itself (and the browser's paste event comes only with Cmd+V there)
+    from kivy.core.window._emscripten import is_apple
+    _is_osx = is_apple()
 
 # When we are generating documentation, Config doesn't exist
 _is_desktop = False

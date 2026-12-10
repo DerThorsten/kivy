@@ -333,6 +333,7 @@ class WindowSDL(WindowBase):
             self._update_dpi()
             if platform == 'emscripten':
                 _emscripten.watch_pixel_ratio()
+                _emscripten.setup_clipboard()
                 Clock.unschedule(self._poll_web_keyboard)
                 Clock.schedule_interval(self._poll_web_keyboard, 0)
 

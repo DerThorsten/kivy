@@ -1,11 +1,13 @@
-'''Display metrics and soft keyboard of the browser page (emscripten only).
+'''Display metrics, soft keyboard and clipboard of the browser page
+(emscripten only).
 
 .. versionadded:: 3.0.0
 '''
 
 __all__ = ('get_density', 'get_dpi', 'get_fontscale', 'watch_pixel_ratio',
            'show_keyboard', 'hide_keyboard', 'poll_keyboard',
-           'get_keyboard_height')
+           'get_keyboard_height', 'is_apple', 'setup_clipboard',
+           'clipboard_put', 'clipboard_get')
 
 import json
 
@@ -129,6 +131,48 @@ cdef extern from *:
         })($0, $1);}, buf, size);
     }
 
+    static int kivy_is_apple(void) {
+        return EM_ASM_INT({
+            if (typeof navigator === "undefined") return 0;
+            return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent) ? 1 : 0;
+        });
+    }
+
+    /* the browser's clipboard: a paste event of the page (Ctrl+V) brings in
+       its text, a copy writes it with navigator.clipboard */
+    static void kivy_clipboard_setup(void) {
+        EM_ASM({(() => {
+            const C = globalThis.__kivyClipboard = globalThis.__kivyClipboard || {text: ""};
+            if (C.ready) return;
+            C.ready = true;
+            document.addEventListener("paste", (e) => {
+                const text = e.clipboardData && e.clipboardData.getData("text/plain");
+                if (text) C.text = text;
+            }, true);
+        })();});
+    }
+
+    static void kivy_clipboard_put(const char *data, int size) {
+        EM_ASM({((data, size) => {
+            const C = globalThis.__kivyClipboard;
+            C.text = new TextDecoder().decode(HEAPU8.slice(data, data + size));
+            if (navigator.clipboard) navigator.clipboard.writeText(C.text).catch(() => {});
+        })($0, $1);}, data, size);
+    }
+
+    static int kivy_clipboard_size(void) {
+        return EM_ASM_INT({
+            return new TextEncoder().encode(globalThis.__kivyClipboard.text).length;
+        });
+    }
+
+    static void kivy_clipboard_get(char *buf, int size) {
+        EM_ASM({((buf, size) => {
+            const bytes = new TextEncoder().encode(globalThis.__kivyClipboard.text);
+            HEAPU8.set(bytes.subarray(0, size), buf);
+        })($0, $1);}, buf, size);
+    }
+
     static double kivy_keyboard_height(void) {
         return EM_ASM_DOUBLE({return (() => {
             const K = globalThis.__kivyKeyboard;
@@ -146,9 +190,16 @@ cdef extern from *:
     void kivy_keyboard_hide()
     int kivy_keyboard_poll(char *buf, int size)
     double kivy_keyboard_height()
+    int kivy_is_apple()
+    void kivy_clipboard_setup()
+    void kivy_clipboard_put(const char *data, int size)
+    int kivy_clipboard_size()
+    void kivy_clipboard_get(char *buf, int size)
 
+from libc.stdlib cimport malloc, free
 
 cdef bint _watching = False
+cdef bint _clipboard_ready = False
 cdef bint _keyboard_ready = False
 _input_modes = {'number': 1, 'tel': 2, 'mail': 3, 'url': 4, 'null': 5}
 
@@ -201,6 +252,42 @@ def poll_keyboard():
     cdef char buf[16384]
     cdef int n = kivy_keyboard_poll(buf, sizeof(buf))
     return json.loads(buf[:n].decode('utf-8')) if n > 0 else ()
+
+
+def is_apple():
+    '''The browser runs on macOS or iOS: Cmd is the key of the shortcuts
+    (and only Cmd+V gives a paste event).'''
+    return bool(kivy_is_apple())
+
+
+def setup_clipboard():
+    '''Listens to the page's paste events (the browser hands out its
+    clipboard only there), see :func:`clipboard_get`.'''
+    global _clipboard_ready
+    if not _clipboard_ready:
+        _clipboard_ready = True
+        kivy_clipboard_setup()
+
+
+def clipboard_put(bytes data):
+    '''Copies utf-8 text to the browser's clipboard.'''
+    setup_clipboard()
+    kivy_clipboard_put(data, len(data))
+
+
+def clipboard_get():
+    '''The text of the last paste event of the page, or of the last copy
+    from Kivy, as utf-8.'''
+    setup_clipboard()
+    cdef int n = kivy_clipboard_size()
+    if n <= 0:
+        return b''
+    cdef char *buf = <char *>malloc(n)
+    try:
+        kivy_clipboard_get(buf, n)
+        return buf[:n]
+    finally:
+        free(buf)
 
 
 def get_keyboard_height():

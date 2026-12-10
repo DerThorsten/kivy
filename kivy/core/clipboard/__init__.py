@@ -130,6 +130,10 @@ elif platform == 'linux':
         ),
         make_provider_tuple('gtk3', all_providers, 'ClipboardGtk3')
     ])
+elif platform == 'emscripten':
+    _clipboards.append(make_provider_tuple(
+        'emscripten', all_providers, 'ClipboardEmscripten'
+    ))
 
 if USE_SDL3:
     _clipboards.append(make_provider_tuple(
