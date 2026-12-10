@@ -683,9 +683,12 @@ if c_options['use_sdl3'] or can_autodetect_sdl3:
 
         sdl3_source = 'android-prebuilt'
 
-    # Pyodide: SDL3 from tools/build_emscripten_dependencies.sh. With
-    # KIVY_SDL3_PATH (emscripten-forge / pyjs, where SDL3 is part of the
-    # runtime) determine_sdl3 configures it from that path instead.
+    # Pyodide: SDL3, its satellites and the renaming header come from the
+    # kivy-dependencies build (tools/build_emscripten_dependencies.sh).
+    # emscripten-forge (pyjs) sets KIVY_SDL3_PATH instead, to the include
+    # directories of SDL3 and of SDL3_image / SDL3_ttf / SDL3_mixer; with it
+    # determine_sdl3() takes those include directories and links no SDL3
+    # library (SDL3 is part of the pyjs runtime, see there).
     if platform == 'emscripten' and not environ.get('KIVY_SDL3_PATH'):
         wasm_include = join(wasm_dist, 'include')
         sdl3_flags = {
@@ -1233,12 +1236,14 @@ def determine_sdl3():
     # manual configuration
     flags['libraries'] = ['SDL3', 'SDL3_ttf', 'SDL3_image', 'SDL3_mixer']
     if platform == 'emscripten':
-        # emscripten-forge: SDL3 itself is part of the pyjs runtime (the main
-        # module); the static SDL3_ttf / SDL3_image / SDL3_mixer and what
-        # they need come in via LDFLAGS
+        # emscripten-forge (pyjs): KIVY_SDL3_PATH holds only include
+        # directories. SDL3 itself is part of the pyjs runtime (the main
+        # module, the extensions import its functions); the static
+        # SDL3_image / SDL3_ttf / SDL3_mixer and what they need come in via
+        # LDFLAGS (the recipe's build.sh)
         flags['libraries'] = []
 
-    sdl3_paths =kivy_sdl3_path.split(os.pathsep) if kivy_sdl3_path else []
+    sdl3_paths = kivy_sdl3_path.split(os.pathsep) if kivy_sdl3_path else []
 
     if not sdl3_paths:
         # Try to find sdl3 in default locations if we don't have a custom path
