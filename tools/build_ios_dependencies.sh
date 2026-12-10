@@ -6,7 +6,7 @@ set -e -x
 _REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 # iOS SDL3
-IOS__SDL3__VERSION="3.4.2"
+IOS__SDL3__VERSION="3.4.20"
 IOS__SDL3__URL="https://github.com/libsdl-org/SDL/releases/download/release-$IOS__SDL3__VERSION/SDL3-$IOS__SDL3__VERSION.tar.gz"
 IOS__SDL3__FOLDER="SDL3-$IOS__SDL3__VERSION"
 
@@ -16,7 +16,7 @@ IOS__SDL3_IMAGE__URL="https://github.com/libsdl-org/SDL_image/releases/download/
 IOS__SDL3_IMAGE__FOLDER="SDL3_image-$IOS__SDL3_IMAGE__VERSION"
 
 # iOS SDL3_mixer
-IOS__SDL3_MIXER__VERSION="3.2.0"
+IOS__SDL3_MIXER__VERSION="3.2.4"
 IOS__SDL3_MIXER__URL="https://github.com/libsdl-org/SDL_mixer/releases/download/release-$IOS__SDL3_MIXER__VERSION/SDL3_mixer-$IOS__SDL3_MIXER__VERSION.tar.gz"
 IOS__SDL3_MIXER__FOLDER="SDL3_mixer-$IOS__SDL3_MIXER__VERSION"
 

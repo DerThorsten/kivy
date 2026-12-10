@@ -53,7 +53,7 @@ KIVY_DESKTOP_PATH_ID
     Kivy applications to have isolated configuration and log directories.
 
     When set, the identifier is normalized for filesystem safety (invalid
-    characters like /\\:*?"<>| are replaced with underscores) and used to
+    characters like /\\:\*?"<>| are replaced with underscores) and used to
     construct KIVY_HOME, user_data_dir, and user_cache_dir paths.
 
     Use this to display a clear, recognizable name like "My Photo Editor" or
@@ -117,6 +117,21 @@ KIVY_DEPS_ROOT
 
         This path is required for the compilation of Kivy. It is not
         required for program execution.
+
+KIVY_GSTREAMER_ROOT
+    If set, the ``gstplayer`` video and audio providers load GStreamer from
+    this prefix (the directory holding ``bin`` on Windows or ``lib`` on
+    Linux, or the directory holding the libraries themselves) instead of
+    looking for it. Without it, Linux uses the system's GStreamer, and
+    Windows looks for the official ``gstreamer-libs`` wheel, then the
+    official installer (its ``GSTREAMER_1_0_ROOT_*`` variable), then
+    ``PATH``. The provider logs which GStreamer it loaded. GStreamer's own
+    variables (``GST_DEBUG``, ``GST_PLUGIN_PATH``, ``GST_REGISTRY_1_0``...)
+    work as usual.
+
+    Only read at run time: Kivy is built without GStreamer.
+
+    .. versionadded:: 3.0.0
 
 
 Configuration
@@ -210,12 +225,24 @@ KIVY_TEXT
 KIVY_VIDEO
     Implementation to use for rendering video
 
-    Values: gstplayer, ffpyplayer, ffmpeg, android , null
+    Values: avfoundation, mediafoundation, gstplayer, ffpyplayer, ffmpeg, android, null
 
 KIVY_AUDIO_OUTPUT
     Implementation to use for playing audio
 
-    Values: sdl3, gstplayer, ffpyplayer, avplayer
+    Values: sdl3, avplayer, mediafoundation, android, gstplayer, ffpyplayer
+
+    Default order, where each provider is available:
+
+    - macOS: sdl3, avplayer, ffpyplayer
+    - iOS: sdl3, avplayer
+    - Windows: sdl3, mediafoundation, gstplayer, ffpyplayer
+    - Linux, Raspberry Pi: sdl3, gstplayer, ffpyplayer
+    - Android: sdl3, android
+
+    .. versionchanged:: 3.0.0
+        ``sdl3`` is tried first on every platform. ``mediafoundation``
+        (Windows) was added.
 
 KIVY_IMAGE
     Implementation to use for reading image
@@ -240,6 +267,9 @@ KIVY_CLIPBOARD
 
     Values: sdl3, dummy, wayland, android
 
+    .. versionchanged:: 3.0.0
+        Removed the macOS `nspaste` implementation. `sdl3` is used instead.
+
 Metrics
 -------
 
@@ -259,11 +289,41 @@ KIVY_METRICS_FONTSCALE
 
     .. versionadded:: 1.5.0
 
+Audio
+-----
+
+KIVY_AUDIO_CATEGORY
+    iOS only. The audio session category the `sdl3` audio provider sets when
+    it opens the audio device. Set it before the first sound is loaded.
+
+    Values: ambient, soloambient, playback, playandrecord
+
+    - `ambient`: silenced by the silent switch, mixes with other apps' audio.
+    - `soloambient`: silenced by the silent switch, stops other apps' audio.
+    - `playback`: the same as unset (below). SDL asks iOS to lower other
+      apps' audio, and iOS then also mixes with it.
+    - `playandrecord`: for apps that also record audio.
+
+    If unset, SDL uses `playback` but mixes with other apps' audio and lowers
+    its volume while Kivy plays.
+
+    .. versionadded:: 3.0.0
+
 Graphics
 --------
 
 KIVY_GL_BACKEND
     The OpenGL backend to use. See :mod:`~kivy.graphics.cgl`.
+
+SDL_VIDEO_FORCE_EGL
+    An SDL variable. On Linux, the `sdl3` window asks SDL for an EGL context
+    on X11 (and Xwayland) instead of GLX, so libraries such as GStreamer can
+    share GPU buffers (DMABuf) with Kivy's context. If EGL is unavailable,
+    Kivy logs a warning and uses GLX. Set it to ``0`` to always use GLX, or
+    to ``1`` to require EGL (the `sdl3` window then fails instead of falling
+    back to GLX). Wayland and KMSDRM always use EGL.
+
+    .. versionadded:: 3.0.0
 
 KIVY_GL_DEBUG
     Whether to log OpenGL calls. See :mod:`~kivy.graphics.cgl`.
